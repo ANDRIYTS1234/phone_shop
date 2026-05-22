@@ -1,72 +1,72 @@
-# Phone Shop (Nice Gadgets) — Інтернет-магазин техніки
+# Phone Shop (Nice Gadgets) — Electronics E-commerce Store
 
-Це сучасний інтернет-магазин гаджетів, розроблений як Single Page Application (SPA). Проєкт надає користувачам можливість зручного перегляду, вибору та замовлення сучасної техніки.
+This is a modern gadgets online store developed as a Single Page Application (SPA). The project provides users with a convenient way to browse, select, and order modern electronics.
 
-Посилання на демо: https://ANDRIYTS1234.github.io/phone_shop/
-
----
-
-## Про проєкт
-
-Проєкт "Nice Gadgets" — це повноцінний маркетплейс для гаджетів. Основна мета проєкту — створити швидкий та інтуїтивно зрозумілий інтерфейс для покупців електроніки. Користувачі можуть переглядати асортимент товарів, додавати їх до кошика або списку обраного, а також детально вивчати характеристики кожної моделі.
+Demo link: https://ANDRIYTS1234.github.io/phone_shop/
 
 ---
 
-## Як він працює та що робить
+## About the project
 
-Застосунок працює на основі компонентного підходу React та використовує клієнтський роутинг для миттєвої навігації між сторінками без перезавантаження.
-
-Основні можливості:
-- Головна сторінка з динамічними банерами та слайдерами популярних товарів.
-- Повний каталог товарів, розділений за категоріями: смартфони, планшети та аксесуари.
-- Розширена система фільтрації та сортування за ціною, назвою та датою випуску.
-- Пагінація для зручного перегляду великої кількості товарів.
-- Сторінка деталей товару з технічними характеристиками та інтерактивною галереєю.
-- Система керування кошиком: додавання товарів, зміна кількості та автоматичний підрахунок вартості.
-- Можливість зберігати товари у списку "Обране".
-- Адаптивна верстка, що забезпечує коректне відображення на будь-яких пристроях (mobile, tablet, desktop).
+The "Nice Gadgets" project is a full-featured marketplace for gadgets. The main goal of the project is to create a fast and intuitive interface for electronics buyers. Users can browse the product range, add items to the cart or favorites list, and study the detailed characteristics of each model.
 
 ---
 
-## Технологічний стек
+## How it works and what it does
 
-Проєкт розроблений з використанням сучасних інструментів фронтенд-розробки:
+The application works based on the React component approach and uses client-side routing for instant navigation between pages without reloading.
 
-- React 18 — основна бібліотека для побудови інтерфейсу.
-- TypeScript — для забезпечення надійності коду через строгу типізацію.
-- Redux Toolkit — для ефективного керування станом кошика та списку обраного.
-- React Router v6 — для організації навігації в застосунку.
-- Sass (SCSS) з використанням модулів — для стилізації та ізоляції стилів компонентів.
-- Bulma — CSS фреймворк для базових структурних елементів.
-- Vite — швидкий інструмент збірки проєкту.
-- ESLint та Prettier — для підтримки чистоти та єдиного стилю коду.
+Key features:
+- Home page with dynamic banners and sliders of popular products.
+- Full product catalog divided into categories: smartphones, tablets, and accessories.
+- Advanced filtering and sorting system by price, name, and release date.
+- Pagination for convenient viewing of a large number of products.
+- Product details page with technical specifications and an interactive gallery.
+- Cart management system: adding products, changing quantity, and automatic cost calculation.
+- Ability to save products to the "Favorites" list.
+- Responsive layout ensuring correct display on any device (mobile, tablet, desktop).
 
 ---
 
-## Як запустити проєкт
+## Tech stack
 
-Для запуску проєкту на локальному комп'ютері виконайте наступні кроки:
+The project is developed using modern frontend development tools:
 
-1. Клонуйте репозиторій:
+- React 18 — the main library for building the interface.
+- TypeScript — to ensure code reliability through strict typing.
+- Redux Toolkit — for efficient state management of the cart and favorites list.
+- React Router v6 — for organizing navigation in the application.
+- Sass (SCSS) using modules — for styling and component style isolation.
+- Bulma — a CSS framework for basic structural elements.
+- Vite — a fast build tool for the project.
+- ESLint and Prettier — to maintain code cleanliness and a unified style.
+
+---
+
+## How to run the project
+
+To run the project on your local computer, follow these steps:
+
+1. Clone the repository:
    git clone https://github.com/your-username/your-repository-name.git
 
-2. Перейдіть у папку проєкту:
+2. Go to the project folder:
    cd your-repository-name
 
-3. Встановіть необхідні залежності:
+3. Install the necessary dependencies:
    npm install
 
-4. Запустіть проєкт у режимі розробки:
+4. Run the project in development mode:
    npm start
 
-Після виконання цих команд проєкт буде доступний за адресою http://localhost:3000.
+After executing these commands, the project will be available at http://localhost:3000.
 
 ---
 
-## Доступні скрипти
+## Available scripts
 
-- npm start — запуск локального сервера для розробки.
-- npm run build — створення оптимізованої збірки для продакшну.
-- npm run lint — перевірка коду на відповідність стандартам якості.
-- npm run format — автоматичне форматування коду.
-- npm run deploy — публікація актуальної версії проєкту на GitHub Pages.
+- npm start — launches the local development server.
+- npm run build — creates an optimized production build.
+- npm run lint — checks the code for compliance with quality standards.
+- npm run format — automatic code formatting.
+- npm run deploy — publishes the current version of the project to GitHub Pages.
