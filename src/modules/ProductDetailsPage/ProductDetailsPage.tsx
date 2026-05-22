@@ -103,7 +103,10 @@ export const ProductDetailsPage = () => {
     <div className={styles.container}>
       <Breadcrumbs category={product.category} productName={product.name} />
 
-      <button onClick={() => navigate(-1)} className={styles.back_button}>
+      <button
+        onClick={() => navigate(`/${product.category}`)}
+        className={styles.back_button}
+      >
         {'<'} Back
       </button>
 
