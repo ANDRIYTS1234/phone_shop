@@ -2,9 +2,24 @@
 import { client, NotFoundError } from './fetchClient';
 import { Product, ProductDetails } from '../types/Product';
 
+// Кеш запиту products.json. На головній його одночасно просять "Hot prices",
+// "Brand new models" і "Shop by category" — раніше це були 3 однакові запити.
+// Зберігаємо сам Promise, тож навіть одночасні виклики чекають один запит.
+let productsRequest: Promise<Product[]> | null = null;
+
 // Отримати всі продукти (з products.json)
-export const getProducts = () => {
-  return client.get<Product[]>('/products.json');
+export const getProducts = (): Promise<Product[]> => {
+  if (!productsRequest) {
+    productsRequest = client.get<Product[]>('/products.json').catch(error => {
+      // Після помилки дозволяємо повторити запит (кнопка "Try again")
+      productsRequest = null;
+      throw error;
+    });
+  }
+
+  // Кожен викликач отримує власну копію масиву: sort() в одній функції
+  // не повинен змінювати порядок для інших
+  return productsRequest.then(products => [...products]);
 };
 
 // Товари категорії беремо з products.json: там є year (для сортування "Newest"),
