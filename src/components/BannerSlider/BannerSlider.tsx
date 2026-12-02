@@ -37,12 +37,17 @@ export const BannerSlider = () => {
             className={styles.banner__track}
             style={{ transform: `translateX(-${currentIndex * 100}%)` }}
           >
+            {/* Перший банер видно одразу (це LCP-елемент) — високий пріоритет.
+                Решту не видно до перемикання слайда, тож вони не повинні
+                забирати мережу в першого. */}
             {BANNERS.map((banner, index) => (
               <img
                 key={banner}
                 src={banner}
-                alt={`Banner ${index}`}
+                alt={`Banner ${index + 1}`}
                 className={styles.banner__image}
+                fetchPriority={index === 0 ? 'high' : 'low'}
+                decoding={index === 0 ? 'sync' : 'async'}
               />
             ))}
           </div>
