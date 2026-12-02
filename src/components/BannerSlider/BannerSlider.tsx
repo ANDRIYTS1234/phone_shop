@@ -3,9 +3,9 @@ import cn from 'classnames';
 import styles from './BannerSlider.module.scss';
 
 const BANNERS = [
-  './img/banner-phones.png',
-  './img/banner-tablets.png',
-  './img/banner-accessories.png',
+  './img/banner-phones.webp',
+  './img/banner-tablets.webp',
+  './img/banner-accessories.webp',
 ];
 
 export const BannerSlider = () => {
