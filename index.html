@@ -4,8 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vite + React + TS</title>
-  <script type="module" crossorigin src="/phone_shop/assets/index-BX4K8Gv8.js"></script>
-  <link rel="stylesheet" crossorigin href="/phone_shop/assets/index-Bbzeotih.css">
+  <!-- Перший банер — LCP-елемент головної. Починаємо вантажити його одразу,
+       не чекаючи, поки React відрендерить сторінку -->
+  <link
+    rel="preload"
+    as="image"
+    href="/phone_shop/img/banner-phones.webp"
+    type="image/webp"
+    fetchpriority="high"
+  />
+  <script type="module" crossorigin src="/phone_shop/assets/index-CYXt61fG.js"></script>
+  <link rel="stylesheet" crossorigin href="/phone_shop/assets/index-B3fxYY4Z.css">
 </head>
   <body>
     <div id="root"></div>
