@@ -1,7 +1,28 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getProducts } from '../../api/products';
 import styles from './ShopByCategory.module.scss';
 
 export const ShopByCategory = () => {
+  const [counts, setCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    getProducts()
+      .then(products => {
+        const result: Record<string, number> = {};
+
+        products.forEach(({ category }) => {
+          result[category] = (result[category] || 0) + 1;
+        });
+
+        setCounts(result);
+      })
+      .catch(() => setCounts({}));
+  }, []);
+
+  const formatCount = (category: string) =>
+    category in counts ? `${counts[category]} models` : '';
+
   return (
     <section className={styles.category}>
       <h2 className={styles.category__title}>Shop by category</h2>
@@ -17,7 +38,9 @@ export const ShopByCategory = () => {
           </div>
           <div className={styles.category__info}>
             <h3 className={styles.category__name}>Mobile phones</h3>
-            <span className={styles.category__count}>95 models</span>
+            <span className={styles.category__count}>
+              {formatCount('phones')}
+            </span>
           </div>
         </Link>
 
@@ -31,7 +54,9 @@ export const ShopByCategory = () => {
           </div>
           <div className={styles.category__info}>
             <h3 className={styles.category__name}>Tablets</h3>
-            <span className={styles.category__count}>24 models</span>
+            <span className={styles.category__count}>
+              {formatCount('tablets')}
+            </span>
           </div>
         </Link>
 
@@ -45,7 +70,9 @@ export const ShopByCategory = () => {
           </div>
           <div className={styles.category__info}>
             <h3 className={styles.category__name}>Accessories</h3>
-            <span className={styles.category__count}>100 models</span>
+            <span className={styles.category__count}>
+              {formatCount('accessories')}
+            </span>
           </div>
         </Link>
       </div>

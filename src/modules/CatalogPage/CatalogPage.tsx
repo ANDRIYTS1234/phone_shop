@@ -6,6 +6,10 @@ import { ProductsList } from '../../components/ProductsList/ProductsList';
 import styles from './CatalogPage.module.scss';
 import { Pagination } from '../../components/Pagination/Pagination';
 import { Breadcrumbs } from '../../components/Breadcrumbs/Breadcrumbs';
+import { getProductPrice } from '../../utils/product';
+
+const SORT_OPTIONS = ['age', 'title', 'price'];
+const PER_PAGE_OPTIONS = ['all', '4', '8', '16'];
 
 interface Props {
   category: 'phones' | 'tablets' | 'accessories';
@@ -18,9 +22,13 @@ export const CatalogPage = ({ category }: Props) => {
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const sortBy = searchParams.get('sort') || 'age';
-  const perPage = searchParams.get('perPage') || 'all';
-  const currentPage = +(searchParams.get('page') || 1);
+  const sortParam = searchParams.get('sort') || 'age';
+  const sortBy = SORT_OPTIONS.includes(sortParam) ? sortParam : 'age';
+  const perPageParam = searchParams.get('perPage') || 'all';
+  const perPage = PER_PAGE_OPTIONS.includes(perPageParam)
+    ? perPageParam
+    : 'all';
+  const pageParam = Number(searchParams.get('page'));
 
   useEffect(() => {
     setIsLoading(true);
@@ -68,10 +76,7 @@ export const CatalogPage = ({ category }: Props) => {
       case 'title':
         return a.name.localeCompare(b.name);
       case 'price':
-        const priceA = a.price || a.priceDiscount || 0;
-        const priceB = b.price || b.priceDiscount || 0;
-
-        return priceA - priceB;
+        return getProductPrice(a) - getProductPrice(b);
       default:
         return 0;
     }
@@ -79,9 +84,19 @@ export const CatalogPage = ({ category }: Props) => {
 
   let visibleProducts = sortedProducts;
   let itemsPerPageNum = sortedProducts.length;
+  let currentPage = 1;
 
   if (perPage !== 'all') {
     itemsPerPageNum = Number(perPage);
+    const totalPages = Math.max(
+      1,
+      Math.ceil(sortedProducts.length / itemsPerPageNum),
+    );
+
+    // Некоректний ?page= (0, "abc", більше за кількість сторінок) обмежуємо
+    currentPage = Number.isInteger(pageParam)
+      ? Math.min(Math.max(pageParam, 1), totalPages)
+      : 1;
     const startIndex = (currentPage - 1) * itemsPerPageNum;
     const endIndex = startIndex + itemsPerPageNum;
 

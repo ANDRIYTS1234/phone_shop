@@ -10,20 +10,34 @@ import { toggleFavorite } from '../../store/favoritesSlice';
 import cn from 'classnames';
 import styles from './ProductDetailsPage.module.scss';
 import { getImageUrl } from '../../api/getImageUrl';
+import { getProductKey } from '../../utils/product';
 
+// Ключі без пробілів: "space gray" і "spacegray" дають один колір
 const COLOR_HEX: Record<string, string> = {
   black: '#1F2020',
   spacegray: '#4C4C4C',
-  'space gray': '#4C4C4C',
+  spaceblack: '#403E3D',
   silver: '#F0F0F0',
   white: '#FBFBFB',
   gold: '#F3D2B3',
+  rosegold: '#F6CDC4',
   yellow: '#FFE681',
   green: '#AEE1CD',
+  midnightgreen: '#4E5851',
   purple: '#D1CDDA',
   red: '#C92127',
-  midnightgreen: '#4E5851',
+  coral: '#F96F59',
+  midnight: '#232A31',
+  blue: '#215E7C',
+  skyblue: '#B9D3E8',
+  sierrablue: '#9BB5CE',
+  pink: '#FAE0D8',
+  graphite: '#54524F',
+  starlight: '#F9F3EE',
 };
+
+const getColorHex = (color: string) =>
+  COLOR_HEX[color.toLowerCase().replace(/\s/g, '')] || '#ccc';
 
 export const ProductDetailsPage = () => {
   const { productId } = useParams();
@@ -31,6 +45,8 @@ export const ProductDetailsPage = () => {
   const dispatch = useAppDispatch();
 
   const [product, setProduct] = useState<ProductDetails | null>(null);
+  const [summary, setSummary] = useState<Product | null>(null);
+  const [variants, setVariants] = useState<ProductDetails[]>([]);
   const [suggested, setSuggested] = useState<Product[]>([]);
   const [mainImage, setMainImage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -38,56 +54,94 @@ export const ProductDetailsPage = () => {
   const cartItems = useAppSelector(state => state.cart.items);
   const favoritesItems = useAppSelector(state => state.favorites.items);
 
-  const isAddedToCart = product
-    ? cartItems.some(item => item.id === product.id)
-    : false;
-  const isFavorite = product
-    ? favoritesItems.some(item => item.id === product.id)
-    : false;
+  // У кошик/обране кладемо товар з products.json, якщо він є
+  const productForStore: Product | null = summary || product;
+  const productKey = productForStore ? getProductKey(productForStore) : '';
+
+  const isAddedToCart = cartItems.some(item => item.id === productKey);
+  const isFavorite = favoritesItems.some(
+    item => getProductKey(item) === productKey,
+  );
 
   useEffect(() => {
     if (!productId) {
       return;
     }
 
+    // Якщо користувач швидко перемикає варіанти, ігноруємо застарілі відповіді
+    let isCancelled = false;
+
     setIsLoading(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    Promise.all([getProductDetails(productId), getSuggestedProducts()])
-      .then(([details, suggestedData]) => {
-        setProduct(details);
+    Promise.all([getProductDetails(productId), getSuggestedProducts(productId)])
+      .then(([result, suggestedData]) => {
+        if (isCancelled) {
+          return;
+        }
+
+        setProduct(result.details);
+        setSummary(result.summary);
+        setVariants(result.variants);
         setSuggested(suggestedData);
-        setMainImage(details.images?.[0] || details.image || '');
+        setMainImage(result.details.images?.[0] || result.details.image || '');
       })
-      .catch(() => setProduct(null))
-      .finally(() => setIsLoading(false));
+      .catch(() => {
+        if (!isCancelled) {
+          setProduct(null);
+          setSummary(null);
+          setVariants([]);
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
   }, [productId]);
+
+  // Шукаємо реальний варіант моделі замість того, щоб "склеювати" id з рядків
+  const goToVariant = (color: string, capacity: string) => {
+    if (!product) {
+      return;
+    }
+
+    const variant =
+      variants.find(v => v.color === color && v.capacity === capacity) ||
+      variants.find(v =>
+        color !== product.color ? v.color === color : v.capacity === capacity,
+      );
+
+    if (variant && variant.id !== product.id) {
+      navigate(`/${variant.category}/${variant.id}`);
+    }
+  };
 
   const handleColorChange = (newColor: string) => {
     if (product && product.color !== newColor) {
-      const newId = product.id.replace(
-        product.color.replace(' ', '-'),
-        newColor.replace(' ', '-'),
-      );
-
-      navigate(`/${product.category}/${newId}`);
+      goToVariant(newColor, product.capacity);
     }
   };
 
   const handleCapacityChange = (newCapacity: string) => {
     if (product && product.capacity !== newCapacity) {
-      const newId = product.id.replace(
-        product.capacity.toLowerCase(),
-        newCapacity.toLowerCase(),
-      );
-
-      navigate(`/${product.category}/${newId}`);
+      goToVariant(product.color, newCapacity);
     }
   };
 
   const handleAddToCart = () => {
-    if (product && !isAddedToCart) {
-      dispatch(addToCart(product as unknown as Product));
+    if (productForStore && !isAddedToCart) {
+      dispatch(addToCart(productForStore));
+    }
+  };
+
+  const handleToggleFavorite = () => {
+    if (productForStore) {
+      dispatch(toggleFavorite(productForStore));
     }
   };
 
@@ -139,10 +193,7 @@ export const ProductDetailsPage = () => {
             <div className={styles.section_header}>
               <span className={styles.section_label}>Available colors</span>
               <span className={styles.item_id}>
-                ID:{' '}
-                {product.namespaceId
-                  ? Math.floor(Math.random() * 900000) + 100000
-                  : '802390'}
+                ID: {summary?.id ?? product.id}
               </span>
             </div>
 
@@ -153,7 +204,7 @@ export const ProductDetailsPage = () => {
                   className={cn(styles.color_circle, {
                     [styles.color_circle_active]: product.color === color,
                   })}
-                  style={{ backgroundColor: COLOR_HEX[color] || '#ccc' }}
+                  style={{ backgroundColor: getColorHex(color) }}
                   onClick={() => handleColorChange(color)}
                 />
               ))}
@@ -201,9 +252,7 @@ export const ProductDetailsPage = () => {
               className={cn(styles.fav_button, {
                 [styles.fav_button_active]: isFavorite,
               })}
-              onClick={() =>
-                dispatch(toggleFavorite(product as unknown as Product))
-              }
+              onClick={handleToggleFavorite}
             >
               {/* ВИКОРИСТОВУЄМО getImageUrl */}
               <img

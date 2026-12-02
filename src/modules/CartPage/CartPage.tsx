@@ -6,17 +6,22 @@ import {
   clearCart,
 } from '../../store/cartSlice';
 import styles from './CartPage.module.scss';
+import { getImageUrl } from '../../api/getImageUrl';
+import {
+  getProductImage,
+  getProductLink,
+  getProductPrice,
+} from '../../utils/product';
 
 export const CartPage = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const cartItems = useAppSelector(state => state.cart.items);
 
-  const totalAmount = cartItems.reduce((sum, item) => {
-    const itemPrice = item.product.priceDiscount || item.product.price || 0;
-
-    return sum + itemPrice * item.quantity;
-  }, 0);
+  const totalAmount = cartItems.reduce(
+    (sum, item) => sum + getProductPrice(item.product) * item.quantity,
+    0,
+  );
 
   const totalItemsCount = cartItems.reduce(
     (count, item) => count + item.quantity,
@@ -47,14 +52,9 @@ export const CartPage = () => {
         <div className={styles.page__content}>
           <div className={styles.page__list}>
             {cartItems.map(item => {
-              const imageSrc =
-                item.product.image ||
-                item.product.imageUrl ||
-                item.product.images?.[0] ||
-                '';
-              const finalImage = `./${imageSrc.startsWith('/') ? imageSrc.slice(1) : imageSrc}`;
-              const itemPrice =
-                item.product.priceDiscount || item.product.price;
+              const finalImage = getImageUrl(getProductImage(item.product));
+              const itemPrice = getProductPrice(item.product);
+              const productLink = getProductLink(item.product);
 
               return (
                 <div key={item.id} className={styles.cart_item}>
@@ -67,7 +67,7 @@ export const CartPage = () => {
                     </button>
 
                     <Link
-                      to={`/${item.product.category}/${item.product.itemId || item.product.id}`}
+                      to={productLink}
                       className={styles.cart_item__image_link}
                     >
                       <img
@@ -77,10 +77,7 @@ export const CartPage = () => {
                       />
                     </Link>
 
-                    <Link
-                      to={`/${item.product.category}/${item.product.itemId || item.product.id}`}
-                      className={styles.cart_item__title}
-                    >
+                    <Link to={productLink} className={styles.cart_item__title}>
                       {item.product.name}
                     </Link>
                   </div>

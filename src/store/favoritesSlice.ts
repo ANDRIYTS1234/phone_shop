@@ -1,6 +1,7 @@
 /* eslint-disable no-param-reassign */
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { Product } from '../types/Product';
+import { getProductKey } from '../utils/product';
 
 export interface FavoritesState {
   items: Product[];
@@ -10,7 +11,9 @@ const loadFavoritesFromStorage = (): Product[] => {
   try {
     const saved = localStorage.getItem('favorites');
 
-    return saved ? JSON.parse(saved) : [];
+    const items = saved ? JSON.parse(saved) : [];
+
+    return Array.isArray(items) ? items : [];
   } catch (e) {
     return [];
   }
@@ -26,8 +29,9 @@ const favoritesSlice = createSlice({
   reducers: {
     toggleFavorite: (state, action: PayloadAction<Product>) => {
       const product = action.payload;
+      const key = getProductKey(product);
       const existingIndex = state.items.findIndex(
-        item => item.id === product.id,
+        item => getProductKey(item) === key,
       );
 
       if (existingIndex >= 0) {

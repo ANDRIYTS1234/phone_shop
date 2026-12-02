@@ -5,6 +5,14 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { addToCart } from '../../store/cartSlice';
 import { toggleFavorite } from '../../store/favoritesSlice';
 import styles from './ProductCard.module.scss';
+import { getImageUrl } from '../../api/getImageUrl';
+import {
+  getProductFullPrice,
+  getProductImage,
+  getProductKey,
+  getProductLink,
+  getProductPrice,
+} from '../../utils/product';
 
 interface Props {
   product: Product;
@@ -16,10 +24,14 @@ export const ProductCard = ({ product, hideOldPrice }: Props) => {
   const cartItems = useAppSelector(state => state.cart.items);
   const favoritesItems = useAppSelector(state => state.favorites.items);
 
-  const isAddedToCart = cartItems.some(item => item.id === product.id);
-  const isFavorite = favoritesItems.some(item => item.id === product.id);
+  const productKey = getProductKey(product);
+  const isAddedToCart = cartItems.some(item => item.id === productKey);
+  const isFavorite = favoritesItems.some(
+    item => getProductKey(item) === productKey,
+  );
 
-  const productLink = `/${product.category}/${product.itemId || product.id}`;
+  const productLink = getProductLink(product);
+  const fullPrice = getProductFullPrice(product);
 
   const handleAddToCart = () => {
     if (!isAddedToCart) {
@@ -27,12 +39,7 @@ export const ProductCard = ({ product, hideOldPrice }: Props) => {
     }
   };
 
-  const currentImage =
-    product.image ||
-    product.imageUrl ||
-    (product.images ? product.images[0] : '');
-
-  const imageSrc = `./${currentImage.startsWith('/') ? currentImage.slice(1) : currentImage}`;
+  const imageSrc = getImageUrl(getProductImage(product));
 
   return (
     <div className={styles.card}>
@@ -46,12 +53,10 @@ export const ProductCard = ({ product, hideOldPrice }: Props) => {
 
       <div className={styles.card__prices}>
         <span className={styles.card__price_current}>
-          ${product.price || product.priceDiscount}
+          ${getProductPrice(product)}
         </span>
-        {!hideOldPrice && (product.fullPrice || product.priceRegular) && (
-          <span className={styles.card__price_full}>
-            ${product.fullPrice || product.priceRegular}
-          </span>
+        {!hideOldPrice && !!fullPrice && (
+          <span className={styles.card__price_full}>${fullPrice}</span>
         )}
       </div>
 

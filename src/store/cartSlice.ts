@@ -2,13 +2,28 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { CartItem } from '../types/CartItem';
 import { Product } from '../types/Product';
+import { getProductKey } from '../utils/product';
 
 export interface CartState {
   items: CartItem[];
 }
 
+const loadCartFromStorage = (): CartItem[] => {
+  try {
+    const saved = localStorage.getItem('cart');
+    const items: CartItem[] = saved ? JSON.parse(saved) : [];
+
+    // Перераховуємо id, щоб старі записи (з числовим id) теж мали спільний ключ
+    return Array.isArray(items)
+      ? items.map(item => ({ ...item, id: getProductKey(item.product) }))
+      : [];
+  } catch (e) {
+    return [];
+  }
+};
+
 const initialState: CartState = {
-  items: [],
+  items: loadCartFromStorage(),
 };
 
 const cartSlice = createSlice({
@@ -17,16 +32,15 @@ const cartSlice = createSlice({
   reducers: {
     addToCart: (state, action: PayloadAction<Product>) => {
       const product = action.payload;
-      const existingItem = state.items.find(
-        cartItem => cartItem.id === product.id,
-      );
+      const id = getProductKey(product);
+      const existingItem = state.items.find(cartItem => cartItem.id === id);
 
       if (existingItem) {
         return;
       }
 
       state.items.push({
-        id: product.id,
+        id,
         quantity: 1,
         product,
       });
