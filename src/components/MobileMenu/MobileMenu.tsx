@@ -1,5 +1,7 @@
-import { NavLink } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 import cn from 'classnames';
+import { getSubNavLink, NAV_ITEMS } from '../../constants/navigation';
 import { useAppSelector } from '../../store/hooks';
 import styles from './MobileMenu.module.scss';
 
@@ -8,14 +10,14 @@ interface Props {
   onClose: () => void;
 }
 
-const NAV_LINKS = [
-  { to: '/', text: 'Home' },
-  { to: '/phones', text: 'Phones' },
-  { to: '/tablets', text: 'Tablets' },
-  { to: '/accessories', text: 'Accessories' },
-];
-
 export const MobileMenu = ({ isOpen, onClose }: Props) => {
+  // Розкрито одночасно лише одне підменю
+  const [expandedItem, setExpandedItem] = useState<string | null>(null);
+
+  const toggleItem = (to: string) => {
+    setExpandedItem(current => (current === to ? null : to));
+  };
+
   const cartItems = useAppSelector(state => state.cart.items);
   const favoritesItems = useAppSelector(state => state.favorites.items);
 
@@ -28,20 +30,58 @@ export const MobileMenu = ({ isOpen, onClose }: Props) => {
   return (
     <aside className={cn(styles.menu, { [styles['menu--open']]: isOpen })}>
       <nav className={styles.menu__nav}>
-        {NAV_LINKS.map(link => (
-          <NavLink
-            key={link.to}
-            to={link.to}
-            className={({ isActive }) =>
-              cn(styles.menu__link, {
-                [styles['menu__link--active']]: isActive,
-              })
-            }
-            onClick={onClose}
-          >
-            {link.text}
-          </NavLink>
-        ))}
+        {NAV_ITEMS.map(item => {
+          const isExpanded = expandedItem === item.to;
+          const submenuId = `mobile-submenu-${item.text.toLowerCase()}`;
+
+          return (
+            <div key={item.to} className={styles.menu__item}>
+              <div className={styles.menu__row}>
+                <NavLink
+                  to={item.to}
+                  end={item.to === '/'}
+                  className={({ isActive }) =>
+                    cn(styles.menu__link, {
+                      [styles['menu__link--active']]: isActive,
+                    })
+                  }
+                  onClick={onClose}
+                >
+                  {item.text}
+                </NavLink>
+
+                {item.children && (
+                  <button
+                    type="button"
+                    className={cn(styles.menu__toggle, {
+                      [styles['menu__toggle--open']]: isExpanded,
+                    })}
+                    aria-label={`${isExpanded ? 'Hide' : 'Show'} ${item.text} models`}
+                    aria-expanded={isExpanded}
+                    aria-controls={submenuId}
+                    onClick={() => toggleItem(item.to)}
+                  />
+                )}
+              </div>
+
+              {item.children && isExpanded && (
+                <ul id={submenuId} className={styles.menu__submenu}>
+                  {item.children.map(child => (
+                    <li key={child.model}>
+                      <Link
+                        to={getSubNavLink(item, child)}
+                        className={styles.menu__sublink}
+                        onClick={onClose}
+                      >
+                        {child.text}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
       </nav>
 
       <div className={styles.menu__footer}>

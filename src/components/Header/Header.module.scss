@@ -80,6 +80,84 @@
     }
   }
 
+  // --- Пункт з підменю ---
+  &__item {
+    position: relative;
+    display: flex;
+    height: 100%;
+
+    .header__link {
+      gap: 6px;
+    }
+  }
+
+  &__chevron {
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-right: 2px solid currentcolor;
+    border-bottom: 2px solid currentcolor;
+    transform: rotate(45deg);
+    transition: transform 0.3s ease;
+
+    &--open {
+      margin-top: 3px;
+      transform: rotate(-135deg);
+    }
+  }
+
+  &__submenu {
+    position: absolute;
+    top: 100%;
+    left: -16px;
+    z-index: 101;
+    min-width: 220px;
+    padding: 8px 0;
+    list-style: none;
+    background-color: $c-bg-dark;
+    border: 1px solid $c-border;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease,
+      visibility 0.2s;
+
+    &--open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+  }
+
+  &__sublink {
+    display: block;
+    padding: 10px 16px;
+    color: $c-text-secondary;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      color 0.2s,
+      background-color 0.2s;
+
+    &:hover,
+    &:focus-visible {
+      color: $c-text-primary;
+      background-color: $c-selected;
+      outline: none;
+    }
+
+    &--all {
+      color: $c-text-primary;
+      border-bottom: 1px solid $c-border;
+      margin-bottom: 4px;
+    }
+  }
+
   &__right {
     display: none;
     height: 100%;

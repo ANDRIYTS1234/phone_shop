@@ -46,6 +46,40 @@
     }
   }
 
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 4px 0 12px;
+    background-color: $c-selected;
+    border: 1px solid $c-primary;
+    color: $c-text-primary;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__chip_remove {
+    width: 24px;
+    height: 24px;
+    background: transparent;
+    border: none;
+    color: $c-text-secondary;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+      color: $c-text-primary;
+    }
+  }
+
   // 2 колонки на мобілці, 3 на планшеті, усі в ряд на десктопі
   &__filters {
     display: grid;

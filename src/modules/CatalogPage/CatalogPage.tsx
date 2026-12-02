@@ -27,7 +27,14 @@ interface Props {
   category: 'phones' | 'tablets' | 'accessories';
 }
 
-const FILTER_KEYS = ['query', 'minPrice', 'maxPrice', 'capacity', 'color'];
+const FILTER_KEYS = [
+  'query',
+  'model',
+  'minPrice',
+  'maxPrice',
+  'capacity',
+  'color',
+];
 
 const capitalize = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1);
@@ -58,6 +65,7 @@ export const CatalogPage = ({ category }: Props) => {
   const maxPrice = searchParams.get('maxPrice') || '';
   const capacity = searchParams.get('capacity') || '';
   const color = searchParams.get('color') || '';
+  const model = searchParams.get('model') || '';
 
   const hasActiveFilters = FILTER_KEYS.some(key => searchParams.has(key));
 
@@ -96,6 +104,7 @@ export const CatalogPage = ({ category }: Props) => {
   const preparedProducts = useMemo(() => {
     const filtered = filterProducts(allProducts, {
       query: query.trim(),
+      model,
       minPrice: parsePrice(minPrice),
       maxPrice: parsePrice(maxPrice),
       capacity,
@@ -103,7 +112,7 @@ export const CatalogPage = ({ category }: Props) => {
     });
 
     return sortProducts(filtered, sortBy);
-  }, [allProducts, query, minPrice, maxPrice, capacity, color, sortBy]);
+  }, [allProducts, query, model, minPrice, maxPrice, capacity, color, sortBy]);
 
   const itemsPerPage =
     perPage === 'all' ? preparedProducts.length || 1 : Number(perPage);
@@ -187,6 +196,22 @@ export const CatalogPage = ({ category }: Props) => {
               onChange={value => updateParams({ query: value.trim() })}
             />
           </div>
+
+          {model && (
+            <div className={styles.page__chips}>
+              <span className={styles.page__chip}>
+                Model: {model.replace(/^Apple /, '')}
+                <button
+                  type="button"
+                  className={styles.page__chip_remove}
+                  aria-label="Remove model filter"
+                  onClick={() => updateParams({ model: null })}
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+          )}
 
           <div className={styles.page__filters}>
             <Select

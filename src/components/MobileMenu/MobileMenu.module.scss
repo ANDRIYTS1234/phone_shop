@@ -28,8 +28,78 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    padding-top: 24px;
+    padding: 24px 16px;
     gap: 32px;
+
+    // Якщо підменю довге, прокручується лише список пунктів
+    overflow-y: auto;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__toggle {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: $c-text-secondary;
+    cursor: pointer;
+
+    // Шеврон зі звичайної рамки
+    &::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      width: 6px;
+      height: 6px;
+      border-right: 2px solid currentcolor;
+      border-bottom: 2px solid currentcolor;
+      transform: rotate(45deg);
+      transition: transform 0.3s ease;
+    }
+
+    &:hover {
+      color: $c-text-primary;
+    }
+
+    &--open::after {
+      top: 10px;
+      transform: rotate(-135deg);
+    }
+  }
+
+  &__submenu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+    list-style: none;
+  }
+
+  &__sublink {
+    color: $c-text-secondary;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.3s;
+
+    &:hover {
+      color: $c-text-primary;
+    }
   }
 
   &__link {

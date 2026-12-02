@@ -4,13 +4,8 @@ import cn from 'classnames';
 import { useAppSelector } from '../../store/hooks';
 import styles from './Header.module.scss';
 import { MobileMenu } from '../MobileMenu/MobileMenu';
-
-const NAV_LINKS = [
-  { to: '/', text: 'Home' },
-  { to: '/phones', text: 'Phones' },
-  { to: '/tablets', text: 'Tablets' },
-  { to: '/accessories', text: 'Accessories' },
-];
+import { NAV_ITEMS } from '../../constants/navigation';
+import { NavDropdown } from './NavDropdown';
 
 const getLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(styles.header__link, {
@@ -54,11 +49,19 @@ export const Header = () => {
         </Link>
 
         <nav className={styles.header__nav}>
-          {NAV_LINKS.map(link => (
-            <NavLink key={link.to} to={link.to} className={getLinkClass}>
-              {link.text}
-            </NavLink>
-          ))}
+          {NAV_ITEMS.map(item =>
+            item.children ? (
+              <NavDropdown
+                key={item.to}
+                item={item}
+                linkClassName={getLinkClass}
+              />
+            ) : (
+              <NavLink key={item.to} to={item.to} className={getLinkClass}>
+                {item.text}
+              </NavLink>
+            ),
+          )}
         </nav>
       </div>
 
