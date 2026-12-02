@@ -1,190 +1,277 @@
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Product } from '../../types/Product';
 import { getProductsByCategory } from '../../api/products';
 import { ProductsList } from '../../components/ProductsList/ProductsList';
-import styles from './CatalogPage.module.scss';
 import { Pagination } from '../../components/Pagination/Pagination';
 import { Breadcrumbs } from '../../components/Breadcrumbs/Breadcrumbs';
-import { getProductPrice } from '../../utils/product';
-
-const SORT_OPTIONS = ['age', 'title', 'price'];
-const PER_PAGE_OPTIONS = ['all', '4', '8', '16'];
+import { Select } from '../../components/Select/Select';
+import { DebouncedInput } from '../../components/DebouncedInput/DebouncedInput';
+import { Loader } from '../../components/Loader/Loader';
+import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
+import { useFetch } from '../../hooks/useFetch';
+import { getSearchWith, SearchParamsUpdate } from '../../utils/searchHelper';
+import {
+  filterProducts,
+  getCapacityOptions,
+  getColorOptions,
+  paginate,
+  parsePrice,
+  PER_PAGE_OPTIONS,
+  SORT_OPTIONS,
+  sortProducts,
+  SortType,
+} from '../../utils/catalog';
+import styles from './CatalogPage.module.scss';
 
 interface Props {
   category: 'phones' | 'tablets' | 'accessories';
 }
 
+const FILTER_KEYS = ['query', 'minPrice', 'maxPrice', 'capacity', 'color'];
+
+const capitalize = (value: string) =>
+  value.charAt(0).toUpperCase() + value.slice(1);
+
 export const CatalogPage = ({ category }: Props) => {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
+  const {
+    data: products,
+    isLoading,
+    error,
+    retry,
+  } = useFetch(() => getProductsByCategory(category), [category]);
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const sortParam = searchParams.get('sort') || 'age';
-  const sortBy = SORT_OPTIONS.includes(sortParam) ? sortParam : 'age';
+  // --- Читаємо стан з URL (так фільтри зберігаються при оновленні сторінки) ---
+  const sortParam = searchParams.get('sort');
+  const sortBy: SortType = SORT_OPTIONS.some(o => o.value === sortParam)
+    ? (sortParam as SortType)
+    : 'age';
   const perPageParam = searchParams.get('perPage') || 'all';
   const perPage = PER_PAGE_OPTIONS.includes(perPageParam)
     ? perPageParam
     : 'all';
-  const pageParam = Number(searchParams.get('page'));
+  const pageParam = Number(searchParams.get('page') || 1);
 
-  useEffect(() => {
-    setIsLoading(true);
-    setIsError(false);
+  const query = searchParams.get('query') || '';
+  const minPrice = searchParams.get('minPrice') || '';
+  const maxPrice = searchParams.get('maxPrice') || '';
+  const capacity = searchParams.get('capacity') || '';
+  const color = searchParams.get('color') || '';
 
-    getProductsByCategory(category)
-      .then(data => setProducts(data))
-      .catch(() => setIsError(true))
-      .finally(() => setIsLoading(false));
-  }, [category]);
+  const hasActiveFilters = FILTER_KEYS.some(key => searchParams.has(key));
 
-  const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newSort = e.target.value;
-    const params = new URLSearchParams(searchParams);
-
-    if (newSort === 'age') {
-      params.delete('sort');
-    } else {
-      params.set('sort', newSort);
-    }
-
-    setSearchParams(params);
+  // Будь-яка зміна фільтрів чи сортування повертає на першу сторінку
+  const updateParams = (update: SearchParamsUpdate) => {
+    setSearchParams(getSearchWith(searchParams, { ...update, page: null }));
   };
 
-  const handlePerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newPerPage = e.target.value;
-    const params = new URLSearchParams(searchParams);
+  const resetFilters = () => {
+    const reset: SearchParamsUpdate = {};
 
-    if (newPerPage === 'all') {
-      params.delete('perPage');
-    } else {
-      params.set('perPage', newPerPage);
-    }
+    FILTER_KEYS.forEach(key => {
+      reset[key] = null;
+    });
 
-    params.delete('page');
-    setSearchParams(params);
+    updateParams(reset);
   };
-
-  const sortedProducts = [...products];
-
-  sortedProducts.sort((a, b) => {
-    switch (sortBy) {
-      case 'age':
-        return (b.year || 0) - (a.year || 0);
-      case 'title':
-        return a.name.localeCompare(b.name);
-      case 'price':
-        return getProductPrice(a) - getProductPrice(b);
-      default:
-        return 0;
-    }
-  });
-
-  let visibleProducts = sortedProducts;
-  let itemsPerPageNum = sortedProducts.length;
-  let currentPage = 1;
-
-  if (perPage !== 'all') {
-    itemsPerPageNum = Number(perPage);
-    const totalPages = Math.max(
-      1,
-      Math.ceil(sortedProducts.length / itemsPerPageNum),
-    );
-
-    // Некоректний ?page= (0, "abc", більше за кількість сторінок) обмежуємо
-    currentPage = Number.isInteger(pageParam)
-      ? Math.min(Math.max(pageParam, 1), totalPages)
-      : 1;
-    const startIndex = (currentPage - 1) * itemsPerPageNum;
-    const endIndex = startIndex + itemsPerPageNum;
-
-    visibleProducts = sortedProducts.slice(startIndex, endIndex);
-  }
 
   const handlePageChange = (newPage: number) => {
-    const params = new URLSearchParams(searchParams);
+    setSearchParams(getSearchWith(searchParams, { page: String(newPage) }));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-    params.set('page', newPage.toString());
-    setSearchParams(params);
-    // window.scrollTo({ top: 0, behavior: 'smooth' });
+  // --- Обчислення: перераховуються лише коли змінюються дані чи параметри ---
+  const allProducts = useMemo(() => products || [], [products]);
+
+  const capacityOptions = useMemo(
+    () => getCapacityOptions(allProducts),
+    [allProducts],
+  );
+  const colorOptions = useMemo(
+    () => getColorOptions(allProducts),
+    [allProducts],
+  );
+
+  const preparedProducts = useMemo(() => {
+    const filtered = filterProducts(allProducts, {
+      query: query.trim(),
+      minPrice: parsePrice(minPrice),
+      maxPrice: parsePrice(maxPrice),
+      capacity,
+      color,
+    });
+
+    return sortProducts(filtered, sortBy);
+  }, [allProducts, query, minPrice, maxPrice, capacity, color, sortBy]);
+
+  const itemsPerPage =
+    perPage === 'all' ? preparedProducts.length || 1 : Number(perPage);
+  const { items: visibleProducts, currentPage } = paginate(
+    preparedProducts,
+    itemsPerPage,
+    pageParam,
+  );
+
+  const title = capitalize(category);
+
+  const renderContent = () => {
+    if (isLoading) {
+      return <Loader />;
+    }
+
+    if (error) {
+      return (
+        <ErrorMessage title={`Could not load ${category}`} onRetry={retry} />
+      );
+    }
+
+    if (allProducts.length === 0) {
+      return (
+        <p className={styles.page__message}>There are no {category} yet.</p>
+      );
+    }
+
+    if (preparedProducts.length === 0) {
+      return (
+        <div className={styles.page__message}>
+          <p>No {category} match your search or filters.</p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className={styles.page__reset_btn}
+          >
+            Reset filters
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className={styles.page__list_container}>
+        <ProductsList products={visibleProducts} />
+
+        {perPage !== 'all' && (
+          <Pagination
+            totalItems={preparedProducts.length}
+            itemsPerPage={itemsPerPage}
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+          />
+        )}
+      </div>
+    );
   };
 
   return (
     <div className={styles.page}>
       <Breadcrumbs category={category} />
-      <h1 className={styles.page__title}>{category}</h1>
-      <span className={styles.page__count}>{products.length} models</span>
+      <h1 className={styles.page__title}>{title}</h1>
 
-      {!isLoading && !isError && products.length > 0 && (
-        <div className={styles.page__filters}>
-          <div className={styles.page__filter}>
-            <label htmlFor="sort" className={styles.page__label}>
-              Sort by
-            </label>
-            <select
-              id="sort"
-              value={sortBy}
-              onChange={handleSortChange}
-              className={styles.page__select}
-            >
-              <option value="age">Newest</option>
-              <option value="title">Alphabetically</option>
-              <option value="price">Cheapest</option>
-            </select>
-          </div>
-
-          <div className={styles.page__filter}>
-            <label htmlFor="perPage" className={styles.page__label}>
-              Items on page
-            </label>
-            <select
-              id="perPage"
-              value={perPage}
-              onChange={handlePerPageChange}
-              className={styles.page__select}
-            >
-              <option value="all">All</option>
-              <option value="4">4</option>
-              <option value="8">8</option>
-              <option value="16">16</option>
-            </select>
-          </div>
-        </div>
+      {!isLoading && !error && (
+        <span className={styles.page__count}>
+          {preparedProducts.length === allProducts.length
+            ? `${allProducts.length} models`
+            : `${preparedProducts.length} of ${allProducts.length} models`}
+        </span>
       )}
 
-      {isLoading && <div className={styles.page__message}>Loading...</div>}
-      {isError && (
-        <div className={styles.page__message}>
-          <span>Something went wrong.</span>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className={styles.page__reload_btn}
-          >
-            Reload
-          </button>
-        </div>
-      )}
-      {!isLoading && !isError && products.length === 0 && (
-        <div className={styles.page__message}>There are no {category} yet.</div>
-      )}
-
-      {!isLoading && !isError && visibleProducts.length > 0 && (
-        <div className={styles.page__list_container}>
-          <ProductsList products={visibleProducts} />
-
-          {perPage !== 'all' && (
-            <Pagination
-              totalItems={sortedProducts.length}
-              itemsPerPage={itemsPerPageNum}
-              currentPage={currentPage}
-              onPageChange={handlePageChange}
+      {!isLoading && !error && allProducts.length > 0 && (
+        <div className={styles.page__toolbar}>
+          <div className={styles.page__search}>
+            <DebouncedInput
+              id="query"
+              label="Search"
+              value={query}
+              placeholder={`Search in ${category}...`}
+              onChange={value => updateParams({ query: value.trim() })}
             />
+          </div>
+
+          <div className={styles.page__filters}>
+            <Select
+              id="sort"
+              label="Sort by"
+              value={sortBy}
+              options={SORT_OPTIONS}
+              onChange={value =>
+                updateParams({ sort: value === 'age' ? null : value })
+              }
+            />
+
+            <Select
+              id="perPage"
+              label="Items on page"
+              value={perPage}
+              options={PER_PAGE_OPTIONS.map(option => ({
+                value: option,
+                label: option === 'all' ? 'All' : option,
+              }))}
+              onChange={value =>
+                updateParams({ perPage: value === 'all' ? null : value })
+              }
+            />
+
+            <Select
+              id="capacity"
+              label="Capacity"
+              value={capacity}
+              options={[
+                { value: '', label: 'Any' },
+                ...capacityOptions.map(option => ({
+                  value: option,
+                  label: option,
+                })),
+              ]}
+              onChange={value => updateParams({ capacity: value })}
+            />
+
+            <Select
+              id="color"
+              label="Color"
+              value={color}
+              options={[
+                { value: '', label: 'Any' },
+                ...colorOptions.map(option => ({
+                  value: option,
+                  label: capitalize(option),
+                })),
+              ]}
+              onChange={value => updateParams({ color: value })}
+            />
+
+            <DebouncedInput
+              id="minPrice"
+              label="Price from, $"
+              type="number"
+              value={minPrice}
+              placeholder="0"
+              onChange={value => updateParams({ minPrice: value })}
+            />
+
+            <DebouncedInput
+              id="maxPrice"
+              label="Price to, $"
+              type="number"
+              value={maxPrice}
+              placeholder="Any"
+              onChange={value => updateParams({ maxPrice: value })}
+            />
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className={styles.page__reset_btn}
+            >
+              Reset filters
+            </button>
           )}
         </div>
       )}
+
+      {renderContent()}
     </div>
   );
 };

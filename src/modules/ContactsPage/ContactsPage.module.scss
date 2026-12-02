@@ -1,23 +1,87 @@
 @import '../../styles/variables';
+@import '../../styles/mixins';
 
 .page {
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 48px 16px;
-  text-align: center;
+  padding: 24px 16px 64px;
   flex: 1;
 
   &__title {
     font-size: 32px;
     font-weight: 800;
     color: $c-text-primary;
-    margin-bottom: 24px;
+    margin: 24px 0 32px;
   }
 
-  &__text {
-    font-size: 16px;
-    line-height: 1.5;
-    color: $c-text-secondary;
+  &__content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+
+    @include tablet {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+  }
+}
+
+.info {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__label {
+    font-size: 12px;
     font-weight: 600;
+    color: $c-text-secondary;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  &__value {
+    font-size: 16px;
+    font-weight: 600;
+    color: $c-text-primary;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  a.info__value:hover {
+    color: $c-primary-hover;
+  }
+}
+
+.map {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  &__frame {
+    width: 100%;
+    height: 320px;
+    border: 1px solid $c-border;
+
+    @include tablet {
+      height: 420px;
+    }
+  }
+
+  &__link {
+    align-self: flex-end;
+    font-size: 14px;
+    font-weight: 600;
+    color: $c-text-secondary;
+
+    &:hover {
+      color: $c-text-primary;
+    }
   }
 }

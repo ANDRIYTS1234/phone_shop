@@ -1,0 +1,50 @@
+@import '../../styles/variables';
+@import '../../styles/mixins';
+
+// Спільні стилі полів форми (Select, DebouncedInput)
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  &__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: $c-text-secondary;
+  }
+
+  &__select {
+    cursor: pointer;
+
+    option {
+      background-color: $c-bg-elements;
+      color: $c-text-primary;
+    }
+  }
+
+  &__select,
+  &__input {
+    height: 40px;
+    width: 100%;
+    padding: 0 12px;
+    background-color: $c-selected;
+    border: 1px solid $c-border;
+    color: $c-text-primary;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 0;
+    transition: border-color 0.3s;
+
+    &:hover,
+    &:focus {
+      border-color: $c-primary;
+      outline: none;
+    }
+  }
+
+  &__input::placeholder {
+    color: $c-text-secondary;
+  }
+}

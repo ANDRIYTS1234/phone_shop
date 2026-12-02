@@ -1,46 +1,43 @@
-import { useState, useEffect } from 'react';
-import { Product } from '../../types/Product';
 import { getHotProducts, getBrandNewProducts } from '../../api/products';
 import { ProductsSlider } from '../../components/ProductsSlider/ProductsSlider';
 import { BannerSlider } from '../../components/BannerSlider/BannerSlider';
-import { ShopByCategory } from '../../components/ShopByCategory/ShopByCategory'; // ДОДАНО ІМПОРТ
+import { ShopByCategory } from '../../components/ShopByCategory/ShopByCategory';
+import { Loader } from '../../components/Loader/Loader';
+import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
+import { useFetch } from '../../hooks/useFetch';
+import styles from './HomePage.module.scss';
+
+const loadHomeProducts = () =>
+  Promise.all([getHotProducts(), getBrandNewProducts()]).then(
+    ([hot, brandNew]) => ({ hot, brandNew }),
+  );
 
 export const HomePage = () => {
-  const [hotProducts, setHotProducts] = useState<Product[]>([]);
-  const [newProducts, setNewProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    setIsLoading(true);
-    Promise.all([getHotProducts(), getBrandNewProducts()])
-      .then(([hot, brandNew]) => {
-        setHotProducts(hot);
-        setNewProducts(brandNew);
-      })
-      // eslint-disable-next-line no-console
-      .catch(err => console.error('Error loading homepage data', err))
-      .finally(() => setIsLoading(false));
-  }, []);
+  const { data, isLoading, error, retry } = useFetch(loadHomeProducts, []);
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '24px 16px' }}>
+    <div className={styles.page}>
       <h1 className="visually-hidden">Product Catalog</h1>
 
       <BannerSlider />
 
-      {isLoading ? (
-        <div style={{ textAlign: 'center', padding: '50px' }}>Loading...</div>
-      ) : (
+      {isLoading && <Loader />}
+
+      {error && !isLoading && (
+        <ErrorMessage title="Could not load products" onRetry={retry} />
+      )}
+
+      {data && !isLoading && (
         <>
           <ProductsSlider
             title="Brand new models"
-            products={newProducts}
-            hideOldPrice={true}
+            products={data.brandNew}
+            hideOldPrice
           />
 
           <ShopByCategory />
 
-          <ProductsSlider title="Hot prices" products={hotProducts} />
+          <ProductsSlider title="Hot prices" products={data.hot} />
         </>
       )}
     </div>

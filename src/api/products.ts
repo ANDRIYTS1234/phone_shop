@@ -1,5 +1,5 @@
 // src/api/products.ts
-import { client } from './fetchClient';
+import { client, NotFoundError } from './fetchClient';
 import { Product, ProductDetails } from '../types/Product';
 
 // Отримати всі продукти (з products.json)
@@ -28,19 +28,21 @@ export interface ProductDetailsResult {
 export const getProductDetails = async (
   productId: string,
 ): Promise<ProductDetailsResult> => {
-  // Завантажуємо всі файли категорій паралельно
+  // Завантажуємо всі файли категорій паралельно.
+  // Помилку мережі не "ковтаємо": інакше вона виглядала б як "товар не знайдено".
+  // products.json тут необов'язковий — без нього просто не буде summary.
   const [phones, tablets, accessories, products] = await Promise.all([
-    client.get<ProductDetails[]>('/phones.json').catch(() => []),
-    client.get<ProductDetails[]>('/tablets.json').catch(() => []),
-    client.get<ProductDetails[]>('/accessories.json').catch(() => []),
-    getProducts().catch(() => []),
+    client.get<ProductDetails[]>('/phones.json'),
+    client.get<ProductDetails[]>('/tablets.json'),
+    client.get<ProductDetails[]>('/accessories.json'),
+    getProducts().catch((): Product[] => []),
   ]);
 
   const allDetails = [...phones, ...tablets, ...accessories];
   const details = allDetails.find(p => p.id === productId);
 
   if (!details) {
-    throw new Error('Product not found');
+    throw new NotFoundError(`Product "${productId}" not found`);
   }
 
   return {

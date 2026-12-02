@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ProductDetails, Product } from '../../types/Product';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Product } from '../../types/Product';
 import { getProductDetails, getSuggestedProducts } from '../../api/products';
 import { Breadcrumbs } from '../../components/Breadcrumbs/Breadcrumbs';
 import { ProductsSlider } from '../../components/ProductsSlider/ProductsSlider';
@@ -10,6 +10,11 @@ import { toggleFavorite } from '../../store/favoritesSlice';
 import cn from 'classnames';
 import styles from './ProductDetailsPage.module.scss';
 import { getImageUrl } from '../../api/getImageUrl';
+import { NotFoundError } from '../../api/fetchClient';
+import { useFetch } from '../../hooks/useFetch';
+import { Loader } from '../../components/Loader/Loader';
+import { ErrorMessage } from '../../components/ErrorMessage/ErrorMessage';
+import { ShareButtons } from '../../components/ShareButtons/ShareButtons';
 import { getProductKey } from '../../utils/product';
 
 // Ключі без пробілів: "space gray" і "spacegray" дають один колір
@@ -44,12 +49,25 @@ export const ProductDetailsPage = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
 
-  const [product, setProduct] = useState<ProductDetails | null>(null);
-  const [summary, setSummary] = useState<Product | null>(null);
-  const [variants, setVariants] = useState<ProductDetails[]>([]);
-  const [suggested, setSuggested] = useState<Product[]>([]);
+  const {
+    data: result,
+    isLoading,
+    error,
+    retry,
+  } = useFetch(() => getProductDetails(productId || ''), [productId]);
+
+  // Рекомендації завантажуємо окремо: якщо вони не прийдуть,
+  // сторінка товару все одно відкриється, просто без слайдера
+  const { data: suggested } = useFetch(
+    () => getSuggestedProducts(productId),
+    [productId],
+  );
+
+  const product = result?.details || null;
+  const summary = result?.summary || null;
+  const variants = result?.variants || [];
+
   const [mainImage, setMainImage] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
 
   const cartItems = useAppSelector(state => state.cart.items);
   const favoritesItems = useAppSelector(state => state.favorites.items);
@@ -64,45 +82,12 @@ export const ProductDetailsPage = () => {
   );
 
   useEffect(() => {
-    if (!productId) {
-      return;
-    }
-
-    // Якщо користувач швидко перемикає варіанти, ігноруємо застарілі відповіді
-    let isCancelled = false;
-
-    setIsLoading(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-
-    Promise.all([getProductDetails(productId), getSuggestedProducts(productId)])
-      .then(([result, suggestedData]) => {
-        if (isCancelled) {
-          return;
-        }
-
-        setProduct(result.details);
-        setSummary(result.summary);
-        setVariants(result.variants);
-        setSuggested(suggestedData);
-        setMainImage(result.details.images?.[0] || result.details.image || '');
-      })
-      .catch(() => {
-        if (!isCancelled) {
-          setProduct(null);
-          setSummary(null);
-          setVariants([]);
-        }
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      isCancelled = true;
-    };
   }, [productId]);
+
+  useEffect(() => {
+    setMainImage(product?.images?.[0] || product?.image || '');
+  }, [product]);
 
   // Шукаємо реальний варіант моделі замість того, щоб "склеювати" id з рядків
   const goToVariant = (color: string, capacity: string) => {
@@ -146,11 +131,22 @@ export const ProductDetailsPage = () => {
   };
 
   if (isLoading) {
-    return <div className={styles.loader}>Loading...</div>;
+    return <Loader />;
   }
 
-  if (!product) {
-    return <div className={styles.not_found}>Product not found</div>;
+  if (error instanceof NotFoundError) {
+    return (
+      <div className={styles.not_found}>
+        <h1 className={styles.title}>Product not found</h1>
+        <Link to="/" className={styles.not_found__link}>
+          Go to Home page
+        </Link>
+      </div>
+    );
+  }
+
+  if (error || !product) {
+    return <ErrorMessage title="Could not load the product" onRetry={retry} />;
   }
 
   return (
@@ -265,6 +261,11 @@ export const ProductDetailsPage = () => {
             </button>
           </div>
 
+          <ShareButtons
+            title={product.name}
+            text={`${product.name} — $${summary?.price ?? product.priceDiscount} at Nice Gadgets`}
+          />
+
           <div className={styles.quick_specs}>
             <div className={styles.spec_item}>
               <span>Screen</span> <span>{product.screen}</span>
@@ -326,9 +327,11 @@ export const ProductDetailsPage = () => {
         </div>
       </div>
 
-      <div className={styles.suggested}>
-        <ProductsSlider title="You may also like" products={suggested} />
-      </div>
+      {suggested && suggested.length > 0 && (
+        <div className={styles.suggested}>
+          <ProductsSlider title="You may also like" products={suggested} />
+        </div>
+      )}
     </div>
   );
 };
