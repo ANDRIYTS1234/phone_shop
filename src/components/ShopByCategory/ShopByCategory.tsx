@@ -31,7 +31,9 @@ export const ShopByCategory = () => {
         <Link to="/phones" className={styles.category__card}>
           <div className={styles.category__photo_wrap}>
             <img
-              src="./img/category-phones.png"
+              src="./img/category-phones.webp"
+              loading="lazy"
+              decoding="async"
               alt="Mobile phones"
               className={styles.category__photo}
             />
@@ -47,7 +49,9 @@ export const ShopByCategory = () => {
         <Link to="/tablets" className={styles.category__card}>
           <div className={styles.category__photo_wrap}>
             <img
-              src="./img/category-tablets.png"
+              src="./img/category-tablets.webp"
+              loading="lazy"
+              decoding="async"
               alt="Tablets"
               className={styles.category__photo}
             />
@@ -63,7 +67,9 @@ export const ShopByCategory = () => {
         <Link to="/accessories" className={styles.category__card}>
           <div className={styles.category__photo_wrap}>
             <img
-              src="./img/category-accessories.png"
+              src="./img/category-accessories.webp"
+              loading="lazy"
+              decoding="async"
               alt="Accessories"
               className={styles.category__photo}
             />
